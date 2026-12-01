@@ -1,0 +1,18 @@
+{
+  "name": "georesq-ai-dmsp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Agentic Disaster Assessment and Emergency Response Intelligence Platform aligned with ISRO DMSP and powered by Google Gemini.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/agents.test.js"
+  },
+  "dependencies": {
+    "@google/genai": "^0.12.0",
+    "express": "^4.21.1"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

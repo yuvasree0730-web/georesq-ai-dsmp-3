@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoResQ AI — ISRO DMSP Disaster Intelligence</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>GeoResQ AI</h1>
+      <p class="subtitle">6-Agent Disaster Assessment &amp; Emergency Response • Google AI + ISRO DMSP Aligned</p>
+    </div>
+    <div class="controls">
+      <select id="samplePreset" aria-label="Sample scenario">
+        <option value="coastal-flood">Sample: Coastal Flood (Chennai)</option>
+      </select>
+      <button id="runSampleBtn" type="button" class="btn btn-primary">Run Sample Simulation</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="banner" class="banner" role="status" aria-live="polite">
+      Ready. Click <strong>Run Sample Simulation</strong> to load synthetic telemetry or upload an image and click <strong>Execute 6-Agent Assessment</strong>.
+    </div>
+
+    <section class="kpi-grid" aria-label="Key telemetry metrics">
+      <article class="kpi-card">
+        <span>DETECTED PEOPLE</span>
+        <strong id="kpiPeople">0</strong>
+        <small>CV Agent Class: person</small>
+      </article>
+      <article class="kpi-card">
+        <span>DETECTED VEHICLES</span>
+        <strong id="kpiVehicles">0</strong>
+        <small>CV Agent Class: vehicle</small>
+      </article>
+      <article class="kpi-card">
+        <span>DETECTED BUILDINGS</span>
+        <strong id="kpiBuildings">0</strong>
+        <small>CV Agent Class: building</small>
+      </article>
+      <article class="kpi-card">
+        <span>DAMAGE SEVERITY</span>
+        <strong id="kpiSeverity">--</strong>
+        <small id="kpiArea">Affected Area: --</small>
+      </article>
+      <article class="kpi-card">
+        <span>GEOREF ERROR EST.</span>
+        <strong id="kpiGeoref">--</strong>
+        <small>Target &le; 10.0m</small>
+      </article>
+    </section>
+
+    <section class="panel" aria-label="6-Agent Pipeline">
+      <h2>6-Agent Connected Orchestration Pipeline</h2>
+      <div id="pipelineGrid" class="pipeline-grid"></div>
+    </section>
+
+    <section class="two-col">
+      <div class="panel">
+        <h2>Mission Intake &amp; Sensor Telemetry</h2>
+        <form id="assessForm" class="form-grid">
+          <label>
+            Upload UAV / Satellite Image (JPG, PNG, WEBP)
+            <input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp" />
+          </label>
+          <label>
+            Platform / Sensor
+            <select id="platformInput">
+              <option value="UAV Optical RGB (Edge Ready)">UAV Optical RGB (Edge Ready)</option>
+              <option value="ISRO Cartosat / EOS Optical Pass">ISRO Cartosat / EOS Optical Pass</option>
+              <option value="SAR / Multispectral Drone Payload">SAR / Multispectral Drone Payload</option>
+            </select>
+          </label>
+          <label>
+            Sector / Mission Location
+            <input id="sectorInput" type="text" value="Adyar Coastal Flood Sector, Chennai" />
+          </label>
+          <label>
+            GNSS Longitude
+            <input id="lngInput" type="number" step="0.0001" value="80.2565" />
+          </label>
+          <label>
+            GNSS Latitude
+            <input id="latInput" type="number" step="0.0001" value="13.0067" />
+          </label>
+          <label>
+            UAV Altitude (m)
+            <input id="altInput" type="number" min="5" max="2000" value="110" />
+          </label>
+          <label>
+            Focal Length (mm)
+            <input id="focalInput" type="number" min="4" max="200" value="24" />
+          </label>
+          <div class="full-span">
+            <button type="submit" class="btn btn-secondary">Execute 6-Agent Assessment</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Annotated Detection Overlay</h2>
+          <button id="downloadPngBtn" type="button" class="btn btn-outline">Download Annotated PNG</button>
+        </div>
+        <canvas id="overlayCanvas" width="640" height="360" aria-label="Annotated detection bounding box overlay"></canvas>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Risk Analytics">
+      <h2>Disaster Telemetry &amp; Risk Analytics</h2>
+      <div class="analytics-grid">
+        <div id="objectBars" class="bar-box"></div>
+        <div id="sectorBars" class="bar-box"></div>
+        <div id="damageBars" class="bar-box"></div>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Post-Mission Geospatial Map</h2>
+          <div class="ext-links">
+            <a id="gmapsLink" href="https://www.google.com/maps?q=13.0067,80.2565" target="_blank" rel="noopener noreferrer">Google Maps</a>
+            <a id="geeLink" href="https://earthengine.google.com/" target="_blank" rel="noopener noreferrer">Earth Engine</a>
+          </div>
+        </div>
+        <div id="map" class="map-box"></div>
+        <p id="spatialSummary" class="muted-note">Road Access: -- | Isolated Zones: --</p>
+      </div>
+
+      <div class="panel">
+        <h2>Explainable Emergency Response Plan</h2>
+        <p id="temporalText" class="muted-note">Run a simulation or live assessment to generate multi-temporal summary.</p>
+        <div id="prioritiesList" class="priorities-list"></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Detection Records">
+      <div class="panel-header">
+        <h2>Georeferenced Detection Records</h2>
+        <div class="ext-links">
+          <button id="exportGeoJsonBtn" type="button" class="btn btn-outline">Export GeoJSON</button>
+          <button id="exportCsvBtn" type="button" class="btn btn-outline">Export CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Class</th>
+              <th scope="col">Confidence</th>
+              <th scope="col">BBox [ymin,xmin,ymax,xmax]</th>
+              <th scope="col">Estimated Lat, Lng</th>
+              <th scope="col">Uncertainty</th>
+              <th scope="col">Timestamp</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody">
+            <tr><td colspan="7" class="empty-cell">No detection records yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
